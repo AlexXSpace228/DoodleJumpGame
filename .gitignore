@@ -1,6 +1,9 @@
 # Prerequisites
 *.d
 
+# Игнорируем картинки и текстуры (чтобы не перегружать репозиторий)
+*.png
+
 # Compiled Object files
 *.slo
 *.lo
@@ -23,6 +26,13 @@
 *.dll
 *.so.*
 
+# Скрытая папка Visual Studio (кэш, автодополнение)
+.vs/
+# Папки со сборками (там лежат тяжелые .exe, .pdb, .tlog и кэш)
+x64/
+x86/
+Debug/
+Release/
 
 # Fortran module files
 *.mod
