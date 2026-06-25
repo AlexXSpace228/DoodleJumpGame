@@ -4,17 +4,7 @@
 #include <vector>  // Для создания списка платформ
 #include <cstdlib> // Для случайных чисел (rand)
 #include <ctime>
-/*
-const float Xhitbox;
-const float Yhitbox;
-*/
-/*
-class SAHUR
-{
-    int PlayerSahurLevel;
-    int maxHeight;
-};
-*/
+
 struct Platform
 {
     Platform() = default;
@@ -30,12 +20,6 @@ struct Platform
         // return sf::FloatRect({sprite.getPosition().x, sprite.getPosition().y}, {180.0f, 60.0f});
     }
 };
-
-/*
-void SahurJump() {
-
-}
-*/
 
 Platform spawnPlatform(sf::Texture& texture, float startY)
 {
@@ -83,7 +67,7 @@ int main()
         std::cerr << "tungtungtung_sahur load BAD!" << std::endl;
     }
     sf::Sprite sahur(tungtungtung_sahur_texture);
-    sahur.setPosition({ 500.0f, 350.0f });
+    sahur.setPosition({ 50.0f, 350.0f });
     sahur.setScale({ 0.2f, 0.2f }); // фиксированный масштаб героя
     // 3. Загружаем Texture платформы
     sf::Texture platformtexture;
@@ -108,9 +92,19 @@ int main()
     // Создаем вектор для хранения активных платформ
     std::vector<Platform> platforms;
 
-    // Первая платформа пониже, остальные строятся выше неё
     float currentY = 800.0f;
-    for (int i = 0; i < 6; ++i) // Создадим сразу 6 платформ для старта
+    
+    float StartyPos = 800.0f;
+    float StartxPos = 50.0f;
+    sf::Sprite platformSprite(platformtexture);
+    sf::Vector2u textureSizeS = platformtexture.getSize();
+    float scaleXX = 180.0f / textureSizeS.x;
+    float scaleYY = 60.0f / textureSizeS.y;
+    platformSprite.setScale({ scaleXX, scaleYY });
+    platformSprite.setPosition({ StartxPos, StartyPos });
+    platforms.push_back(Platform{ platformSprite, 0 });
+
+    for (int i = 0; i < 5; ++i) // Создадим сразу 6 платформ для старта
     {
         platforms.push_back(spawnPlatform(platformtexture, currentY));
         // Каждая следующая платформа на 150-200 пикселей выше предыдущей
@@ -248,5 +242,4 @@ int main()
         window.draw(scoreText);        // 4. ТЕКСТ СЧЕТА (рисуем самым последним!)
         window.display();
     }
-    std::cout << "total score: " << SCORE;
 }
