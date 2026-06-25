@@ -143,7 +143,9 @@ int main()
 
 
 
-
+    float playerVelocityY = 0.0f;  // Скорость персонажа по вертикали
+    const float gravity = 0.4f;    // Сила притяжения (чем больше, тем тяжелее персонаж)
+    const float jumpForce = -14.0f; // Сила прыжка (минус, так как в SFML ось Y направлена вниз)
 
     while (window.isOpen())
     {
@@ -174,53 +176,64 @@ int main()
 
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) { sahur.move({ -speed_left_right, 0.f }); }
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) { sahur.move({ speed_left_right, 0.f }); }
-        if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
-            SCORE++;
-            scoreText.setString("Score: " + std::to_string(SCORE));
-            // 1. Двигаем все платформы вниз
-            for (auto& plat : platforms)
-            {
-                plat.sprite.move({ 0.f, speed_of_FALL_UP });
-            }
+        // 1. Применяем гравитацию к персонажу
+        playerVelocityY += gravity;
+        sahur.move({ 0.f, playerVelocityY });
 
-            // 2. Проверяем, улетела ли нижняя платформа за экран
-            if (!platforms.empty() && platforms.front().sprite.getPosition().y > 1000.0f)
-            {
-                // Удаляем улетевшую платформу
-                platforms.erase(platforms.begin());
-
-                // Получаем Y-координату самой верхней платформы (она сейчас последняя в векторе)
-                float highestY = platforms.back().sprite.getPosition().y;
-
-                // Генерируем новую платформу выше самой верхней на случайное расстояние (например, от 150 до 250 пикселей)
-                float nextY = highestY - (150.0f + std::rand() % 100);
-
-                platforms.push_back(spawnPlatform(platformtexture, nextY));
-            }
-        }
-        //if
-        /*
-        // Пример логики внутри игрового цикла:
+        // 2. Обработка хитбоксов платформ
         sf::FloatRect playerBounds = sahur.getGlobalBounds();
 
         for (const auto& plat : platforms) {
             sf::FloatRect platformBounds = plat.getHitbox();
 
-            // Проверяем, пересекаются ли хитбокс игрока и хитбокс платформы
-            if (playerBounds.intersects(platformBounds)) {
-                // Дополнительное условие: игрок должен падать СВЕРХУ вниз, чтобы прыгнуть
-                if (playerVelocityY > 0) {
-                    // Тут вызываем прыжок!
-                    playerVelocityY = -jumpForce;
+            // В SFML 3.0 используем findIntersection вместо intersects
+            if (playerBounds.findIntersection(platformBounds)) {
+                // КРИТИЧЕСКОЕ УСЛОВИЕ: прыгаем, только если персонаж падает СВЕРХУ ВНИЗ
+                if (playerVelocityY > 0.0f) {
+                    // Защита от "прилипания" сбоку: проверяем, что ноги персонажа 
+                    // находятся чуть выше или на уровне верхней границы платформы
+                    if (playerBounds.position.y + playerBounds.size.y <= platformBounds.position.y + 15.0f) {
+                        playerVelocityY = jumpForce; // Отталкиваемся!
+                    }
                 }
             }
-        }*/
-
-        /*
-        else if (){
-
         }
-        */
+        // 3. Скроллинг камеры вверх
+        if (sahur.getPosition().y < 400.0f) {
+            // Высчитываем, насколько глубоко персонаж продвинулся вверх
+            float deltaY = 400.0f - sahur.getPosition().y;
+
+            // Возвращаем персонажа на "безопасную" высоту
+            sahur.setPosition({ sahur.getPosition().x, 400.0f });
+
+            // Сдвигаем все активные платформы вниз
+            for (auto& plat : platforms) {
+                plat.sprite.move({ 0.f, deltaY });
+            }
+
+            // Начисляем очки за продвижение вверх
+            SCORE += static_cast<int>(deltaY / 10.f);
+            scoreText.setString("Score: " + std::to_string(SCORE));
+        }
+
+        // 4. Удаление старых платформ и генерация новых (твой код, но теперь автоматический)
+        if (!platforms.empty() && platforms.front().sprite.getPosition().y > 1000.0f)
+        {
+            platforms.erase(platforms.begin());
+
+            float highestY = platforms.back().sprite.getPosition().y;
+            float nextY = highestY - (150.0f + std::rand() % 100);
+
+            platforms.push_back(spawnPlatform(platformtexture, nextY));
+        }
+        // 5. Проверка падения в бездну
+        if (sahur.getPosition().y > 1000.0f) {
+            std::cout << "GAME OVER! Your score: " << SCORE << std::endl;
+            window.close(); // Пока просто закрываем окно, позже сделаем рестарт
+        }
+        // Телепорт по бокам экрана
+        if (sahur.getPosition().x < -50.0f) sahur.setPosition({ 1000.0f, sahur.getPosition().y });
+        if (sahur.getPosition().x > 1000.0f) sahur.setPosition({ -50.0f, sahur.getPosition().y });
         //////////////////////////
         ////////ОТРИСОВКА/////////
         //////////////////////////
