@@ -19,9 +19,16 @@ struct Platform
 {
     Platform() = default;
     sf::Sprite sprite;
-    int lane; // Номер колонки (от 0 до 3)
-    float XY_;
+    int lane;
 
+    // Функция, которая на лету возвращает хитбокс платформы
+    sf::FloatRect getHitbox() const {
+        // Вы можете вернуть глобальные границы спрайта
+        return sprite.getGlobalBounds();
+
+        // Либо, если нужен кастомный хитбокс (например, только верхняя грань):
+        // return sf::FloatRect({sprite.getPosition().x, sprite.getPosition().y}, {180.0f, 60.0f});
+    }
 };
 
 /*
@@ -35,10 +42,16 @@ Platform spawnPlatform(sf::Texture& texture, float startY)
     int randomLane = std::rand() % 4;
     float xPos = (randomLane * 250.0f) + 50.0f;
     sf::Sprite platformSprite(texture);
-    platformSprite.setScale({ 0.2f, 0.2f }); // фиксированный масштаб героя
+    // 1. Получаем исходный размер картинки в пикселях
+    sf::Vector2u textureSize = texture.getSize();
+    // 2. Высчитываем масштаб, чтобы получить ровно 180 в длину и 60 в ширину
+    float scaleX = 180.0f / textureSize.x;
+    float scaleY = 60.0f / textureSize.y;
+    platformSprite.setScale({ scaleX, scaleY });
+
     platformSprite.setPosition({ xPos, startY });
-    // Создаем и возвращаем объект СРАЗУ, без вызова пустой формы Platform plat;
-    return Platform{ platformSprite, randomLane};
+
+    return Platform{ platformSprite, randomLane };
 }
 
 int main()
@@ -49,7 +62,7 @@ int main()
     float speed_of_FALL_UP = 12.0f;
     float speed_left_right = 12.0f;
 
-
+    int SCORE = 0;
 
 
 
@@ -104,6 +117,34 @@ int main()
         currentY -= (150.0f + std::rand() % 50);
     }
 
+
+
+
+
+    /////////////////////////////////
+    //////// НАСТРОЙКА ТЕКСТА ////////
+    /////////////////////////////////
+
+    sf::Font font;
+    // В SFML 3.0 вместо loadFromFile используется openFromFile
+    if (!font.openFromFile("E:\\Documents\\GitHub\\DoodleJumpGame\\Doodle_Jump_Game\\GameTexturesData\\arial.ttf"))
+    {
+        std::cout << "Error loading font!" << std::endl;
+        return -1;
+    }
+
+    sf::Text scoreText(font);
+    scoreText.setCharacterSize(40);            // Размер шрифта в пикселях
+    scoreText.setFillColor(sf::Color::Black);  // Цвет текста (выбери контрастный к фону)
+    scoreText.setStyle(sf::Text::Bold);        // Жирный шрифт
+    scoreText.setPosition({ 20.0f, 20.0f });   // Позиция на экране (левый верхний угол)
+
+
+
+
+
+
+
     while (window.isOpen())
     {
         while (const std::optional event = window.pollEvent())
@@ -134,6 +175,8 @@ int main()
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left)) { sahur.move({ -speed_left_right, 0.f }); }
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Right)) { sahur.move({ speed_left_right, 0.f }); }
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space)) {
+            SCORE++;
+            scoreText.setString("Score: " + std::to_string(SCORE));
             // 1. Двигаем все платформы вниз
             for (auto& plat : platforms)
             {
@@ -155,6 +198,24 @@ int main()
                 platforms.push_back(spawnPlatform(platformtexture, nextY));
             }
         }
+        //if
+        /*
+        // Пример логики внутри игрового цикла:
+        sf::FloatRect playerBounds = sahur.getGlobalBounds();
+
+        for (const auto& plat : platforms) {
+            sf::FloatRect platformBounds = plat.getHitbox();
+
+            // Проверяем, пересекаются ли хитбокс игрока и хитбокс платформы
+            if (playerBounds.intersects(platformBounds)) {
+                // Дополнительное условие: игрок должен падать СВЕРХУ вниз, чтобы прыгнуть
+                if (playerVelocityY > 0) {
+                    // Тут вызываем прыжок!
+                    playerVelocityY = -jumpForce;
+                }
+            }
+        }*/
+
         /*
         else if (){
 
@@ -171,6 +232,8 @@ int main()
             window.draw(plat.sprite);
         }
         window.draw(sahur);            // Рисуем человечка (он сохраняет пропорции 0.4f)
+        window.draw(scoreText);        // 4. ТЕКСТ СЧЕТА (рисуем самым последним!)
         window.display();
     }
+    std::cout << "total score: " << SCORE;
 }
